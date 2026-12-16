@@ -80,6 +80,9 @@ function CostAudit({ user, onLogout }) {
   const [notOnSite, setNotOnSite] = useState('');
   const [notCovered, setNotCovered] = useState('');
   const [alreadyBilled, setAlreadyBilled] = useState('');
+  const [lineAmounts, setLineAmounts] = useState('');
+  const [notDamaged, setNotDamaged] = useState('');
+  const [equipmentOnSite, setEquipmentOnSite] = useState('');
   const extraRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -119,6 +122,9 @@ function CostAudit({ user, onLogout }) {
     fd.append('not_on_site', notOnSite);
     fd.append('not_covered', notCovered);
     fd.append('already_billed', alreadyBilled);
+    fd.append('line_amounts', lineAmounts);
+    fd.append('not_damaged', notDamaged);
+    fd.append('equipment_on_site', equipmentOnSite);
     setBusy(true);
     try {
       const res = await call('/api/audit', { method: 'POST', body: fd });
@@ -202,8 +208,8 @@ function CostAudit({ user, onLogout }) {
           />
           <DropZone
             label="2. Backup (optional)"
-            hint="Subtrade invoices, the labour log or timesheets, an .esx sketch."
-            accept=".pdf,.esx"
+            hint="Subtrade invoices, the labour log or timesheets, an .esx sketch, an Excel equipment log."
+            accept=".pdf,.esx,.xls,.xlsx"
             files={backup}
             setFiles={setBackup}
           />
@@ -288,6 +294,15 @@ function CostAudit({ user, onLogout }) {
               ['Already included in another bill',
                 'One per line: item - where it is already billed. e.g. floor prep - NuFloor invoice',
                 alreadyBilled, setAlreadyBilled, 2],
+              ['Recommended amount for a line',
+                'Your answer when the audit asks for a line’s recommended amount. One per line: words from the line - amount. e.g. Storefront glazing - 58,005.03',
+                lineAmounts, setLineAmounts, 2],
+              ['Not damaged (rooms)',
+                'Xactimate estimates: rooms the loss did not damage, one per line, named as on the estimate. e.g. Level 2 - Bedroom. Add (cleaning needed) to keep the cleaning in a room that only needs cleaning, e.g. 1st Floor (cleaning needed)',
+                notDamaged, setNotDamaged, 2],
+              ['Equipment on site (from the equipment log)',
+                'Xactimate estimates, one per line: machine - units - placed to removed. e.g. Dehumidifier - 10 units - Feb 13, 2026 to Apr 6, 2026',
+                equipmentOnSite, setEquipmentOnSite, 2],
             ].map(([label, hint, value, set, rows]) => (
               <label key={label} className="block">
                 <span className="text-white font-semibold text-sm">{label}</span>
