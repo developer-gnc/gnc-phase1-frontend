@@ -217,7 +217,7 @@ const NOTE_LABEL = {
   _unclear: "Couldn't place on a line",
 };
 
-function Result({ r, onAnswer, onFill, filled, onDownload, downloading }) {
+function Result({ r, onAnswer, onFill, onSet, otApproved, filled, onDownload, downloading }) {
   const v = r.variance;
   const claimed = r.claimed || 0;
   const rec = r.recommended ?? claimed;
@@ -295,6 +295,9 @@ function Result({ r, onAnswer, onFill, filled, onDownload, downloading }) {
                 const box = boxFor(q);
                 const sug = suggestion(q);
                 const done = sug && filled(sug);
+                const h = (r.history || [])[j];
+                const hSug = h?.fill?.lines ? { key: h.box, lines: h.fill.lines } : null;
+                const hDone = h?.fill && (hSug ? filled(hSug) : otApproved === h.fill.value);
                 return (
                   <li key={j} className="grid grid-cols-[32px_1fr] gap-3 py-4 border-t border-zinc-800 first:border-t-0">
                     <span className="w-7 h-7 rounded-full bg-amber-400 text-zinc-950 text-sm font-bold grid place-items-center">{j + 1}</span>
@@ -313,6 +316,21 @@ function Result({ r, onAnswer, onFill, filled, onDownload, downloading }) {
                               className="border border-amber-400/70 text-amber-300 hover:bg-amber-400/10 font-semibold text-sm rounded-lg px-3.5 py-1.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-amber-200">
                               {box === 'backup' ? 'Add files →' : 'Answer →'}
                             </button>
+                          )}
+                        </div>
+                      )}
+                      {h && (
+                        <div className="mt-3 rounded-r-lg border-l-[3px] border-emerald-500 bg-emerald-500/10 px-3 py-2 text-sm leading-6">
+                          <span className="mr-2 text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">Decided before</span>
+                          <span className="text-zinc-200">{h.text}</span>
+                          {h.fill && (
+                            <div className="mt-1.5">
+                              <button type="button" disabled={hDone}
+                                onClick={() => (hSug ? onFill(hSug) : onSet(h.box, h.fill.value))}
+                                className="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-sm rounded-lg px-3.5 py-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-emerald-200 disabled:bg-emerald-500/20 disabled:text-emerald-300 disabled:cursor-default">
+                                {hDone ? 'Added ✓' : h.fill.value ? `Use this (${h.fill.value === 'yes' ? 'Yes' : 'No'})` : 'Use this'}
+                              </button>
+                            </div>
                           )}
                         </div>
                       )}
@@ -677,6 +695,8 @@ function CostAudit({ user, onLogout }) {
               r={r}
               onAnswer={goTo}
               onFill={fill}
+              onSet={(key, value) => { if (key === 'ot_approved') setOtApproved(value); goTo(key); }}
+              otApproved={otApproved}
               filled={filled}
               onDownload={download}
               downloading={downloading === r.download}
