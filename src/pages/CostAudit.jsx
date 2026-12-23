@@ -217,6 +217,41 @@ const NOTE_LABEL = {
   _unclear: "Couldn't place on a line",
 };
 
+function FromReport({ s, onFill, filled }) {
+  const sug = s.fill ? { key: s.fill.box, lines: s.fill.lines } : null;
+  const done = sug && filled(sug);
+  const lines = s.lines || [];
+  return (
+    <div className="mt-3 rounded-r-lg border-l-[3px] border-sky-500 bg-sky-500/10 px-3 py-2 text-sm leading-6">
+      <span className="mr-2 text-[11px] font-extrabold uppercase tracking-wider text-sky-300">From the report</span>
+      <span className="text-zinc-100">{s.text}</span>
+      <blockquote className="mt-1.5 italic text-zinc-300 break-words">“{s.quote}”</blockquote>
+      <p className="text-zinc-400 break-words">
+        {s.report}, page {s.page}{s.checked ? '' : ' (scanned page: check the wording yourself)'}
+      </p>
+      {lines.length > 0 && (
+        <>
+          <p className="mt-1 text-zinc-300">
+            {s.cuts ? 'Using this answer would cut' : 'About'} {lines.length} line{lines.length === 1 ? '' : 's'}, {money(s.amount)}:
+          </p>
+          <ul className="list-disc pl-5 text-zinc-200">
+            {lines.slice(0, 6).map((l, i) => (
+              <li key={i}>{l.line} <span className="text-zinc-400 tabular-nums">{money(l.amount)}</span></li>
+            ))}
+            {lines.length > 6 && <li className="text-zinc-400">and {lines.length - 6} more</li>}
+          </ul>
+        </>
+      )}
+      {sug && (
+        <button type="button" disabled={done} onClick={() => onFill(sug)}
+          className="mt-1.5 bg-sky-400 hover:bg-sky-300 text-zinc-950 font-semibold text-sm rounded-lg px-3.5 py-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sky-200 disabled:bg-emerald-500/20 disabled:text-emerald-300 disabled:cursor-default">
+          {done ? 'Added ✓' : 'Use this answer'}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Result({ r, onAnswer, onFill, onSet, otApproved, filled, onDownload, downloading }) {
   const v = r.variance;
   const claimed = r.claimed || 0;
@@ -229,6 +264,8 @@ function Result({ r, onAnswer, onFill, onSet, otApproved, filled, onDownload, do
   const needs = r.needs || [];
   const ncLines = nc.reduce((s, g) => s + (g.lines || 0), 0);
   const ncAmount = nc.reduce((s, g) => s + (g.amount || 0), 0);
+  const reports = r.from_reports || [];
+  const looseReports = reports.filter((s) => !qs.includes(s.question));
   const fromNotes = Object.entries(r.from_notes || {});
 
   return (
@@ -334,6 +371,9 @@ function Result({ r, onAnswer, onFill, onSet, otApproved, filled, onDownload, do
                           )}
                         </div>
                       )}
+                      {reports.filter((s) => s.question === q).map((s, k) => (
+                        <FromReport key={k} s={s} onFill={onFill} filled={filled} />
+                      ))}
                     </div>
                   </li>
                 );
@@ -347,6 +387,15 @@ function Result({ r, onAnswer, onFill, onSet, otApproved, filled, onDownload, do
         <div className="mt-4 rounded-xl bg-emerald-500/10 text-emerald-300 p-4">
           <p className="font-semibold">✓ The tool has nothing more to ask on this bill.</p>
           {nc.length > 0 && <p className="text-sm mt-0.5">What it couldn&apos;t check is listed below: that part is yours to review.</p>}
+        </div>
+      )}
+
+      {(looseReports.length > 0 || r.report_note) && (
+        <div className="mt-4 rounded-xl border border-zinc-700 p-4">
+          <p className="text-zinc-100 font-semibold">From the reports you uploaded</p>
+          <p className="text-zinc-400 text-sm">Suggestions only: nothing is cut unless you use one. Check the page first.</p>
+          {looseReports.map((s, k) => <FromReport key={k} s={s} onFill={onFill} filled={filled} />)}
+          {r.report_note && <p className="text-zinc-300 text-sm mt-2">{r.report_note}</p>}
         </div>
       )}
 
