@@ -26,6 +26,7 @@ const ANSWERS = [
 
 // Which answer box a question points to (the question's own wording names the box).
 const BOXES = [
+  [/agreed rate sheet/i, 'rate_sheet_applies'],
   [/'Not covered'|not covered/i, 'not_covered'],
   [/'Not damaged'|didn't damage|did not damage/i, 'not_damaged'],
   [/Equipment on site|equipment log/i, 'equipment_on_site'],
@@ -463,6 +464,7 @@ function CostAudit({ user, onLogout }) {
   const [emergencyEnd, setEmergencyEnd] = useState('');
   const [siteClose, setSiteClose] = useState('');
   const [otApproved, setOtApproved] = useState('');
+  const [rateSheet, setRateSheet] = useState('');
   const [answers, setAnswers] = useState(Object.fromEntries(ANSWERS.map((a) => [a.key, ''])));
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
@@ -551,6 +553,7 @@ function CostAudit({ user, onLogout }) {
     fd.append('emergency_end', emergencyEnd);
     fd.append('site_close', siteClose);
     fd.append('ot_approved', otApproved);
+    fd.append('rate_sheet_applies', rateSheet);
     ANSWERS.forEach((a) => fd.append(a.key, answers[a.key]));
     fd.append('notes', notes);
     running.current = true;
@@ -686,6 +689,15 @@ function CostAudit({ user, onLogout }) {
                   <option value="yes">Yes: keep OT rates</option>
                   <option value="no">No: pay OT at the regular rate</option>
                 </select>
+              </label>
+              <label ref={(el) => { refs.current.rate_sheet_applies = el; }} className={`block p-0.5 -m-0.5 transition ${ring('rate_sheet_applies')}`}>
+                <span className="text-zinc-100 font-semibold text-sm">Agreed rate sheet applies to this claim? {has(rateSheet) && <span className="text-emerald-400">✓</span>}</span>
+                <select value={rateSheet} onChange={(e) => setRateSheet(e.target.value)} className={inputCls}>
+                  <option value="">Not known: ask me</option>
+                  <option value="yes">Yes: use GNC&apos;s agreed rates</option>
+                  <option value="no">No: ignore the sheet</option>
+                </select>
+                <span className="text-zinc-400 text-xs">Upload GNC&apos;s review of the contractor&apos;s rates with the backup files.</span>
               </label>
               {ANSWERS.map((a) => (
                 <label key={a.key} ref={(el) => { refs.current[a.key] = el; }} className={`block p-0.5 -m-0.5 transition ${ring(a.key)}`}>
